@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b5d8a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Route Planner</title>
+<style>
+:root{--bg:#f3f5f7;--sf:#fff;--tx:#0e1a22;--mt:#5b6b77;--ln:#e4e9ed;--ac:#0b5d8a;--acx:#fff;--wn:#b45309;--er:#c8352f;--ok:#17803d;--sh:0 1px 2px rgba(15,30,40,.05),0 6px 18px rgba(15,30,40,.07);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1519;--sf:#132228;--tx:#e8f1f3;--mt:#8fa4ab;--ln:#233640;--ac:#52b4e6;--acx:#04202d;--wn:#f2a65a;--er:#ff8077;--ok:#5ad08a;--sh:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.28)}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15.5px/1.5 -apple-system,"Segoe UI",Roboto,system-ui,sans-serif;padding-bottom:110px}
+main{max-width:560px;margin:0 auto;padding:20px 16px}
+h1{font-size:26px;font-weight:800;margin:0 0 2px;letter-spacing:-.02em}.sub{color:var(--mt);font-size:14px;margin:0 0 16px}
+.card{background:var(--sf);border-radius:16px;box-shadow:var(--sh);padding:16px;margin-bottom:12px}
+.row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1}
+label{display:block;font-size:13px;font-weight:600;color:var(--mt);margin:12px 0 6px}
+input,select,textarea{width:100%;font:inherit;color:inherit;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:11px 13px;min-height:46px}
+textarea{min-height:90px}
+button,a.b{font:inherit;font-weight:700;min-height:46px;border:0;border-radius:12px;padding:0 14px;background:color-mix(in srgb,var(--ac) 11%,var(--sf));color:var(--ac);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button.p,a.p{background:var(--ac);color:var(--acx)}button:active{transform:scale(.97)}
+.stat{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--ln)}.stat b{font-variant-numeric:tabular-nums;text-align:right}
+.hint{color:var(--mt);font-size:13px}.ok{color:var(--ok);font-weight:700}.er{color:var(--er);font-weight:700}.wn{color:var(--wn);font-weight:700}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac);margin:2px 4px 2px 0}
+.step{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--ln)}.step:last-child{border:0}
+.num{flex:0 0 30px;height:30px;border-radius:50%;background:var(--ac);color:var(--acx);display:flex;align-items:center;justify-content:center;font-weight:800}
+.chk{display:flex;gap:10px;align-items:center;padding:8px 0;color:var(--tx);font-size:15px;font-weight:600;margin:0}.chk input{width:22px;min-height:0;height:22px;accent-color:var(--ac)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--sf) 92%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--ln)}
+nav button{flex:1;min-height:52px;background:none;color:var(--mt);font-size:13px;padding:0 4px}nav button.on{background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac)}
+#msg{position:fixed;left:12px;right:12px;bottom:84px;background:var(--tx);color:var(--bg);padding:12px 14px;border-radius:12px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="msg"></div>
+<nav><button data-t="route">Today</button><button data-t="week">Week</button><button data-t="pins">Pins</button><button data-t="vill">Villages</button><button data-t="set">Settings</button></nav>
+<script>
+var K="route_site_v1",tab="route",F="all",LOAD={};
+var D={base:{name:"Fusion Regional Office, Naranpur",lat:21.6180134,lng:85.6444095},mil:55,price:102,rf:1.35,ret:true,road:false,inc:3500,vill:{},cent:{},extra:[],sel:{},done:{},odo:{},cache:{},pins:[]};
+try{var s0=JSON.parse(localStorage.getItem(K)||"{}");for(var k0 in s0)D[k0]=s0[k0]}catch(e){}
+D.pins=D.pins||[];var PS="",EDIT="",LASTT="Member home";
+function save(){try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}}
+function z2(n){return("0"+n).slice(-2)}
+function iso(d){return d.getFullYear()+"-"+z2(d.getMonth()+1)+"-"+z2(d.getDate())}
+var date=iso(new Date());
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function msg(t){var m=document.getElementById("msg");m.textContent=t;m.style.display="block";clearTimeout(msg.t);msg.t=setTimeout(function(){m.style.display="none"},4500)}
+var FA={cs:[],mday:{}};try{var S=JSON.parse(localStorage.getItem("followups_set_v1")||"{}");FA.cs=S.centres||[];FA.mday=S.mday||{}}catch(e){}
+function centres(){var m={};FA.cs.concat(D.extra,Object.keys(D.cent)).forEach(function(c){if(c)m[c]=1});return Object.keys(m).sort()}
+function vk(c){var t=c.split("-").filter(Boolean);if(t.length>=3&&/^[A-Za-z]{2,5}$/.test(t[0]))t.shift();if(t.length>1&&/^\d+$/.test(t[t.length-1]))t.pop();return t.join("-").toUpperCase()}
+function vname(k){return k.toLowerCase().replace(/(^|[-\s])\w/g,function(m){return m.toUpperCase()})}
+function dayOf(c){if(D.cent[c]&&D.cent[c].day!=null)return D.cent[c].day;return FA.mday[c]!=null?FA.mday[c]:null}
+function villages(){var V={};centres().forEach(function(c){var k=vk(c);(V[k]=V[k]||[]).push(c)});return V}
+function pc(t){try{t=decodeURIComponent(String(t||""))}catch(e){t=String(t||"")}
+var m=t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||t.match(/[?&](?:q|ll|query|destination)=(-?\d+\.\d+)[, ]+(-?\d+\.\d+)/)||t.match(/(-?\d{1,3}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)/);
+if(!m)return null;var a=+m[1],b=+m[2];if(a<6||a>38||b<67||b>98)return null;return{lat:a,lng:b}}
+function hv(a,b){var r=Math.PI/180,x=(b.lat-a.lat)*r,y=(b.lng-a.lng)*r,q=Math.pow(Math.sin(x/2),2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.pow(Math.sin(y/2),2);return 12742*Math.asin(Math.sqrt(q))}
+function hvd(a,b){return hv(a,b)*D.rf}
+var DST=hvd;
+function plen(r){var s=0,p=D.base;r.forEach(function(x){s+=DST(p,x);p=x});return s+(D.ret?DST(p,D.base):0)}
+function plan(P){var n=P.length;if(n<2)return P.slice();var o=[],u=P.slice(),cur=D.base;
+while(u.length){var bi=0,bd=1e9;u.forEach(function(p,i){var d=DST(cur,p);if(d<bd){bd=d;bi=i}});cur=u.splice(bi,1)[0];o.push(cur)}
+var imp=true,g=0;while(imp&&g++<60){imp=false;for(var i=0;i<n-1;i++)for(var j=i+1;j<n;j++){var r=o.slice(0,i).concat(o.slice(i,j+1).reverse(),o.slice(j+1));if(plen(r)<plen(o)-1e-6){o=r;imp=true}}}return o}
+function stopsFor(sel){var st=[],miss=[],i=1;sel.forEach(function(k){var v=D.vill[k];if(v&&v.lat!=null)st.push({k:k,lat:v.lat,lng:v.lng,i:i++});else miss.push(k)});return{st:st,miss:miss}}
+function roadState(P){DST=hvd;D.base.i=0;if(!D.road||!P.length)return"line";var key=[D.base].concat(P).map(function(p){return p.lat.toFixed(4)+","+p.lng.toFixed(4)}).join(";"),m=D.cache[key];
+if(m){DST=function(a,b){return m[a.i][b.i]/1000};return"road"}
+if(LOAD[key]===2)return"line";
+if(!LOAD[key]){LOAD[key]=1;fetch("https://router.project-osrm.org/table/v1/driving/"+[D.base].concat(P).map(function(p){return p.lng+","+p.lat}).join(";")+"?annotations=distance").then(function(r){return r.json()}).then(function(j){if(j.distances){D.cache[key]=j.distances;var ks=Object.keys(D.cache);if(ks.length>40)delete D.cache[ks[0]];save()}else LOAD[key]=2;render()}).catch(function(){LOAD[key]=2;msg("Road distances are not available now. Using straight lines.");render()})}
+return"loading"}
+function links(o){var pts=[D.base].concat(o);if(D.ret)pts.push(D.base);var L=[],i=0,f=function(p){return p.lat+","+p.lng};
+while(i<pts.length-1){var seg=pts.slice(i,i+11),wp=seg.slice(1,-1).map(f).join("|");L.push("https://www.google.com/maps/dir/?api=1&origin="+f(seg[0])+"&destination="+f(seg[seg.length-1])+(wp?"&waypoints="+encodeURIComponent(wp):"")+"&travelmode=two-wheeler");i+=seg.length-1}return L}
+var DN=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+function autoSel(V,dow){return Object.keys(V).sort().filter(function(k){return V[k].some(function(c){return dayOf(c)===dow})})}
+function money(km){return Math.round(km/(D.mil||55)*(D.price||0))}
+function routeV(){var V=villages(),dow=new Date(date+"T00:00:00").getDay(),ks=Object.keys(V).sort(),auto=autoSel(V,dow),sel=D.sel[date]||auto,sp=stopsFor(sel),rs=roadState(sp.st),o=plan(sp.st),km=plen(o),lit=km/(D.mil||55),dn=D.done[date]||{},od=D.odo[date]||{};
+var h='<h1>Today\u2019s route</h1><p class="sub">Fixed centre days, shortest loop, Google Maps for the road.</p><div class="card"><label style="margin-top:0">Date</label><input type="date" id="dt" value="'+date+'"><p class="hint">'+DN[dow]+(auto.length?": "+auto.length+" village"+(auto.length>1?"s":"")+" have a centre meeting.":": no centre is set for this day. Set meeting days in Villages.")+'</p></div>';
+h+='<div class="card"><b>Villages to visit</b>'+(ks.map(function(k){var on=sel.indexOf(k)>=0,has=D.vill[k]&&D.vill[k].lat!=null;return'<label class="chk"><input type="checkbox" data-s="'+esc(k)+'"'+(on?" checked":"")+'> '+esc(vname(k))+' <span class="hint">('+V[k].length+' centre'+(V[k].length>1?"s":"")+')</span>'+(has?"":' <span class="er">no location</span>')+'</label>'}).join("")||'<p class="hint">No centres yet. Add them in Settings.</p>')+'</div>';
+if(sp.miss.length)h+='<div class="card"><span class="er">'+sp.miss.length+' village'+(sp.miss.length>1?"s":"")+' without location:</span> '+sp.miss.map(function(k){return esc(vname(k))}).join(", ")+'.<p class="hint">Add them in Villages. They are left out of the route.</p></div>';
+if(o.length){var prev=D.base;h+='<div class="card"><b>Route</b> <span class="hint">'+(rs==="road"?"(road distances)":rs==="loading"?"(loading road distances\u2026)":"(estimate: straight line \u00d7 "+D.rf+")")+'</span><div class="stat"><span>Stops</span><b>'+o.length+'</b></div><div class="stat"><span>Distance</span><b>'+km.toFixed(1)+' km</b></div><div class="stat"><span>Petrol at '+D.mil+' km/l</span><b>'+lit.toFixed(2)+' l</b></div><div class="stat"><span>Petrol cost</span><b>\u20b9'+money(km)+'</b></div>';
+h+='<div class="step"><div class="num">S</div><div><b>Start</b><div class="hint">'+esc(D.base.name)+'</div></div></div>';
+o.forEach(function(s,i){var d=DST(prev,s);prev=s;var rest=o.filter(function(x){return x!==s}),mg=o.length>1?km-plen(plan(rest)):km,cs=V[s.k];
+h+='<div class="step"><div class="num">'+(i+1)+'</div><div style="flex:1"><label class="chk" style="padding:0"><input type="checkbox" data-d="'+esc(s.k)+'"'+(dn[s.k]?" checked":"")+'> <b>'+esc(vname(s.k))+'</b></label><div class="hint">'+d.toFixed(1)+' km from the previous stop</div><div>'+cs.map(function(c){return'<span class="tag">'+esc(c.replace(/^[A-Za-z]{2,5}-/,""))+'</span>'}).join("")+'</div>'+(o.length>2&&mg>=15?'<div class="wn">This stop adds '+mg.toFixed(1)+' km (\u20b9'+money(mg)+'). It is far from the rest.</div>':'')+'</div></div>'});
+if(D.ret)h+='<div class="step"><div class="num">E</div><div><b>Back to start</b><div class="hint">'+DST(prev,D.base).toFixed(1)+' km</div></div></div>';
+h+=links(o).map(function(u,i,a){return'<a class="b p" target="_blank" rel="noopener" href="'+u+'" style="width:100%;margin-top:8px">Open in Google Maps'+(a.length>1?" (part "+(i+1)+" of "+a.length+")":"")+'</a>'}).join("")+'<p class="hint">Download an offline map of your area in Google Maps before you leave.</p></div>';
+/* on-the-way suggestions */
+var ex=[];Object.keys(V).forEach(function(k){var v=D.vill[k];if(!v||v.lat==null||sel.indexOf(k)>=0)return;var q=plan(o.concat([{k:k,lat:v.lat,lng:v.lng,i:99}])),add=plen(q)-km;ex.push({k:k,add:add})});ex.sort(function(a,b){return a.add-b.add});ex=ex.filter(function(e){return e.add<=6}).slice(0,3);
+if(ex.length)h+='<div class="card"><b>Nearly on your way</b><p class="hint">Adding these villages costs very little extra petrol. Use them to call or meet members.</p>'+ex.map(function(e){return'<div class="stat"><span>'+esc(vname(e.k))+'</span><b>+'+e.add.toFixed(1)+' km (\u20b9'+money(e.add)+')</b></div>'}).join("")+'</div>'}
+else h+='<div class="card hint">Select villages that have a saved location to see the route.</div>';
+var act=od.e!=null&&od.s!=null?od.e-od.s:null;
+h+='<div class="card"><b>Odometer</b><div class="row"><div><label style="margin-top:0">Start km</label><input id="os" type="number" inputmode="decimal" value="'+(od.s!=null?od.s:"")+'"></div><div><label style="margin-top:0">End km</label><input id="oe" type="number" inputmode="decimal" value="'+(od.e!=null?od.e:"")+'"></div></div><button data-a="odo" style="width:100%;margin-top:8px">Save</button>'+(act!=null?'<div class="stat"><span>Actual</span><b>'+act.toFixed(1)+' km (\u20b9'+money(act)+')</b></div>'+(o.length?'<div class="stat"><span>Planned</span><b>'+km.toFixed(1)+' km</b></div><div class="'+(act<=km*1.1?"ok":"wn")+'">'+(act<=km*1.1?"You stayed within the plan.":"You rode "+(act-km).toFixed(1)+" km more than planned.")+'</div>':""):"")+'</div>';
+return h}
+function weekV(){var V=villages(),tot=0,h='<h1>Week plan</h1><p class="sub">Your fixed centre days and what each day costs in petrol.</p>',rows='',miss=0;DST=hvd;
+for(var i=1;i<=7;i++){var dow=i%7,sel=autoSel(V,dow),sp=stopsFor(sel),o=plan(sp.st),km=plen(o);tot+=km;miss+=sp.miss.length;rows+='<div class="stat"><span><b>'+DN[dow]+'</b><br><span class="hint">'+(sel.length?sel.map(vname).join(", "):"no centre")+'</span></span><b>'+(o.length?km.toFixed(0)+' km<br>\u20b9'+money(km):"\u2013")+'</b></div>'}
+var mon=tot*4.33,mc=money(mon);h+='<div class="card">'+rows+'</div><div class="card"><div class="stat"><span>Week total</span><b>'+tot.toFixed(0)+' km (\u20b9'+money(tot)+')</b></div><div class="stat"><span>Month estimate</span><b>'+mon.toFixed(0)+' km (\u20b9'+mc+')</b></div><div class="stat"><span>Petrol incentive</span><b>\u20b9'+D.inc+'</b></div><div class="'+(mc<=D.inc?"ok":"wn")+'">'+(mc<=D.inc?"Your petrol cost stays inside the incentive.":"Petrol is about \u20b9"+(mc-D.inc)+" more than the incentive.")+'</div>'+(miss?'<p class="hint">'+miss+' village slot(s) have no saved location, so the real total is higher.</p>':'')+'<p class="hint">This uses straight-line distances times '+D.rf+'. Meeting days are fixed, so this shows what each day costs.</p></div>';
+var m=iso(new Date()).slice(0,7),ak=0,an=0;Object.keys(D.odo).forEach(function(d){var o=D.odo[d];if(d.slice(0,7)===m&&o.s!=null&&o.e!=null){ak+=o.e-o.s;an++}});
+h+='<div class="card"><b>This month so far</b><div class="stat"><span>Days logged</span><b>'+an+'</b></div><div class="stat"><span>Actual distance</span><b>'+ak.toFixed(0)+' km</b></div><div class="stat"><span>Actual petrol cost</span><b>\u20b9'+money(ak)+'</b></div></div>';return h}
+function villV(){var V=villages(),ks=Object.keys(V).sort(),n=ks.filter(function(k){return!(D.vill[k]&&D.vill[k].lat!=null)}).length,h='<h1>Villages</h1><p class="sub">One location per village. '+n+' of '+ks.length+' still need a location.</p><div class="row" style="margin:0 0 12px"><button data-f="all" class="'+(F==="all"?"p":"")+'">All</button><button data-f="miss" class="'+(F==="miss"?"p":"")+'">Missing</button></div>';
+ks.filter(function(k){return F!=="miss"||!(D.vill[k]&&D.vill[k].lat!=null)}).forEach(function(k){var v=D.vill[k],has=v&&v.lat!=null;h+='<div class="card"><b>'+esc(vname(k))+'</b> '+(has?'<span class="ok">saved</span>':'<span class="er">no location</span>')+(has?'<div class="hint">'+v.lat.toFixed(5)+', '+v.lng.toFixed(5)+(v.acc?' \u2022 GPS \u00b1'+v.acc+' m':'')+'</div>':'');
+h+=V[k].map(function(c){var d=dayOf(c);return'<div class="row" style="align-items:center"><span class="hint" style="flex:1.2">'+esc(c)+'</span><select data-day="'+esc(c)+'"><option value="">Meeting day</option>'+DN.map(function(n,i){return'<option value="'+i+'"'+(d===i?" selected":"")+'>'+n+'</option>'}).join("")+'</select></div>'}).join("");
+h+='<div class="row"><button class="p" data-gps="'+esc(k)+'">I am here: save location</button>'+(has?'<a class="b" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+v.lat+','+v.lng+'">Open map</a>':"")+'</div><input data-pi="'+esc(k)+'" placeholder="Or paste coordinates or a Google Maps link" style="margin-top:8px"><div class="row"><button data-pp="'+esc(k)+'">Save pasted location</button>'+(has?'<button data-clr="'+esc(k)+'">Clear</button>':"")+'</div></div>'});
+return h+(ks.length?"":'<div class="card hint">No villages yet. Add your centres in Settings.</div>')}
+function setV(){var b=D.base;return'<h1>Settings</h1><p class="sub">Centres, start point, bike and backup.</p>'+
+'<div class="card"><b>Add centres</b><p class="hint">Paste your centre names, one per line (for example KEON-BANSPAL-05). You can also paste a backup from the follow-up app and the centres are taken from it.</p><textarea id="nc" placeholder="KEON-ADAL-01&#10;KEON-BANSPAL-05"></textarea><button class="p" data-a="nca" style="width:100%;margin-top:8px">Add centres</button></div>'+
+'<div class="card"><b>Start point</b><div class="hint">'+esc(b.name)+': '+b.lat.toFixed(5)+', '+b.lng.toFixed(5)+'</div><input id="bp" placeholder="Paste coordinates or a Google Maps link" style="margin-top:8px"><div class="row"><button data-a="bpp">Save pasted start</button><button data-a="bgps">Use my location</button></div><label class="chk"><input type="checkbox" id="ret"'+(D.ret?" checked":"")+'> Return to start at the end</label></div>'+
+'<div class="card"><b>Bike and petrol</b><label>Mileage (km per litre)</label><input id="mil" type="number" inputmode="decimal" value="'+D.mil+'"><label>Petrol price per litre (\u20b9)</label><input id="pr" type="number" inputmode="decimal" value="'+D.price+'"><label>Petrol incentive per month (\u20b9)</label><input id="inc" type="number" inputmode="decimal" value="'+D.inc+'"><label>Road factor (roads are longer than straight lines)</label><input id="rf" type="number" step="0.05" inputmode="decimal" value="'+D.rf+'"><label class="chk"><input type="checkbox" id="rd"'+(D.road?" checked":"")+'> Use real road distances (needs internet)</label><button class="p" data-a="bk" style="width:100%;margin-top:10px">Save</button></div>'+
+'<div class="card"><b>Paste many locations</b><p class="hint">One per line: village, latitude, longitude</p><textarea id="bl" placeholder="BANSPAL, 21.61, 85.60"></textarea><button data-a="bli" style="width:100%;margin-top:8px">Import locations</button></div>'+
+'<div class="card"><b>Backup</b><p class="hint">Everything stays on this phone. Copy a backup now and then.</p><textarea id="bx"></textarea><div class="row"><button class="p" data-a="bxc">Copy backup</button><button data-a="bxr">Restore</button></div></div>'}
+function pfmt(t){var d=new Date(t);return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+", "+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})}
+function pcard(p){var V=villages();if(EDIT===p.id)return'<div class="card"><b>Edit saved location</b><label>Name (member or centre)</label><input id="pn" value="'+esc(p.name)+'"><label>Type</label><select id="pt">'+["Member home","Centre","Other"].map(function(x){return'<option'+(p.type===x?" selected":"")+'>'+x+'</option>'}).join("")+'</select><label>Village (optional)</label><select id="pv"><option value="">None</option>'+Object.keys(V).sort().map(function(k){return'<option value="'+esc(k)+'"'+(p.vk===k?" selected":"")+'>'+esc(vname(k))+'</option>'}).join("")+'</select><label>Message or note</label><textarea id="pm" placeholder="Gate near the temple, turn left after the tank">'+esc(p.note)+'</textarea><div class="row"><button class="p" data-pk="'+p.id+'">Save</button><button data-pc="'+p.id+'">Cancel</button></div></div>';
+var u="https://www.google.com/maps/search/?api=1&query="+p.lat+","+p.lng,n="https://www.google.com/maps/dir/?api=1&destination="+p.lat+","+p.lng+"&travelmode=two-wheeler",sh="https://wa.me/?text="+encodeURIComponent((p.name||"Saved location")+(p.note?" - "+p.note:"")+"\n"+u);
+return'<div class="card"><b>'+esc(p.name||"Unnamed location")+'</b> <span class="tag">'+esc(p.type)+'</span>'+(p.vk?'<span class="tag">'+esc(vname(p.vk))+'</span>':"")+'<div class="hint">'+pfmt(p.t)+' \u2022 GPS \u00b1'+p.acc+' m'+(p.acc>30?' <span class="wn">low accuracy</span>':'')+'</div>'+(p.note?'<p style="margin:8px 0 0">'+esc(p.note)+'</p>':"")+'<div class="hint">'+p.lat.toFixed(6)+', '+p.lng.toFixed(6)+'</div><div class="row"><a class="b p" target="_blank" rel="noopener" href="'+n+'">Navigate</a><a class="b" target="_blank" rel="noopener" href="'+u+'">Map</a></div><div class="row"><button data-pe="'+p.id+'">Edit</button><a class="b" target="_blank" rel="noopener" href="'+sh+'">Share</a>'+(p.vk?'<button data-pu="'+p.id+'">Use for route</button>':'')+'<button data-pd="'+p.id+'">Delete</button></div></div>'}
+function plist(){var q=PS.toLowerCase().trim(),L=D.pins.filter(function(p){return!q||(p.name+" "+p.type+" "+p.note+" "+(p.vk?vname(p.vk):"")).toLowerCase().indexOf(q)>=0});return L.length?L.map(pcard).join(""):'<div class="card hint">'+(D.pins.length?"No saved location matches that search.":"No saved locations yet. Tap the big button when you are at a member\u2019s home or a centre.")+'</div>'}
+function pinsV(){return'<h1>Saved locations</h1><p class="sub">At a member\u2019s home or a centre? Tap once to save your exact location.</p><button class="p" data-pg="1" style="width:100%;min-height:64px;font-size:18px">Save my location now</button><input id="ps" placeholder="Search by name, village or note" value="'+esc(PS)+'" style="margin:12px 0"><div id="pl">'+plist()+'</div>'}
+function render(){var a=document.getElementById("app");a.innerHTML=tab==="route"?routeV():tab==="week"?weekV():tab==="pins"?pinsV():tab==="vill"?villV():setV();document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.t===tab)})}
+function setLoc(k,o){D.vill[k]=o;save();render();msg(vname(k)+" saved")}
+function fix(cb){if(!navigator.geolocation){msg("This phone cannot give a location.");return}msg("Getting your best location. Keep the phone still for a few seconds.");var best=null,id=null,t0=Date.now(),done=false;
+function fin(){if(done)return;done=true;try{navigator.geolocation.clearWatch(id)}catch(e){}if(best)cb(best);else msg("Location is blocked or unavailable. Allow location for this site in Chrome settings.")}
+id=navigator.geolocation.watchPosition(function(p){var a=p.coords.accuracy;if(!best||a<best.acc)best={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(a)};if(a<=8||Date.now()-t0>8000)fin()},function(){fin()},{enableHighAccuracy:true,maximumAge:0,timeout:20000});setTimeout(fin,12000)}
+function gps(cb){fix(cb)}
+document.addEventListener("click",function(e){var t=e.target.closest("button,a");if(!t)return;var d=t.dataset;
+if(d.t){tab=d.t;render()}
+else if(d.f){F=d.f;render()}
+else if(d.gps){gps(function(o){if(o.acc>60)msg("Accuracy is about "+o.acc+" m. Try again outside for a better fix.");setLoc(d.gps,o)})}
+else if(d.pp){var i=document.querySelector('[data-pi="'+d.pp+'"]'),c=pc(i&&i.value);if(c)setLoc(d.pp,c);else msg("Could not find coordinates in that text. Open the place in Google Maps and copy the numbers at the top.")}
+else if(d.clr){delete D.vill[d.clr];save();render()}
+else if(d.a==="bpp"){var c1=pc(document.getElementById("bp").value);if(c1){D.base={name:"Start point",lat:c1.lat,lng:c1.lng};save();render();msg("Start point saved")}else msg("Could not read that location.")}
+else if(d.a==="bgps"){gps(function(o){D.base={name:"My location",lat:o.lat,lng:o.lng};save();render();msg("Start point saved")})}
+else if(d.a==="bk"){D.mil=+document.getElementById("mil").value||55;D.price=+document.getElementById("pr").value||0;D.inc=+document.getElementById("inc").value||0;D.rf=+document.getElementById("rf").value||1.35;D.road=document.getElementById("rd").checked;D.ret=document.getElementById("ret").checked;save();msg("Saved")}
+else if(d.a==="nca"){var txt=document.getElementById("nc").value,add=[],j=null;try{j=JSON.parse(txt)}catch(x){}
+if(Array.isArray(j))j.forEach(function(l){if(l&&l.centre)add.push(l.centre);if(l&&l.name&&l.centres)add=add.concat(l.centres)});else txt.split(/\n|,/).forEach(function(x){x=x.trim();if(x)add.push(x)});
+var n=0;add.forEach(function(c){if(D.extra.indexOf(c)<0){D.extra.push(c);n++}});save();render();msg(n+" centres added")}
+else if(d.a==="bli"){var n2=0;document.getElementById("bl").value.split(/\n/).forEach(function(ln){var p=ln.split(/,(.+)/),v=(p[0]||"").trim(),c=pc(p[1]||"");if(v&&c){D.vill[v.toUpperCase()]=c;n2++}});save();render();msg(n2+" locations imported")}
+else if(d.a==="odo"){var s=document.getElementById("os").value,en=document.getElementById("oe").value;D.odo[date]={s:s===""?null:+s,e:en===""?null:+en};save();render();msg("Odometer saved")}
+else if(d.a==="bxc"){var s2=JSON.stringify(D),b=document.getElementById("bx");b.value=s2;b.select();try{navigator.clipboard.writeText(s2);msg("Copied")}catch(x){msg("Select the text and copy it")}}
+else if(d.a==="bxr"){try{var o=JSON.parse(document.getElementById("bx").value);if(o&&o.vill){D=Object.assign(D,o);save();render();msg("Restored")}}catch(x){msg("That backup text is not valid")}}});
+document.addEventListener("change",function(e){var t=e.target,d=t.dataset;
+if(t.id==="dt"){date=t.value||date;render()}
+else if(d.s!==undefined){var V=villages(),dow=new Date(date+"T00:00:00").getDay(),cur=(D.sel[date]||autoSel(V,dow)).slice(),i=cur.indexOf(d.s);if(t.checked&&i<0)cur.push(d.s);if(!t.checked&&i>=0)cur.splice(i,1);D.sel[date]=cur;save();render()}
+else if(d.d!==undefined){D.done[date]=D.done[date]||{};D.done[date][d.d]=t.checked;save()}
+else if(d.day!==undefined){D.cent[d.day]=D.cent[d.day]||{};D.cent[d.day].day=t.value===""?null:+t.value;save();msg("Meeting day saved")}});
+document.addEventListener("click",function(e){var t=e.target.closest("button"),d=t&&t.dataset;if(!d)return;
+if(d.pg){fix(function(o){var p={id:String(Date.now()),lat:o.lat,lng:o.lng,acc:o.acc,t:new Date().toISOString(),name:"",type:LASTT,note:"",vk:""};D.pins.unshift(p);save();EDIT=p.id;PS="";render();msg("Location saved. Add a name and a note.")})}
+else if(d.pe){EDIT=d.pe;render()}
+else if(d.pc){EDIT="";render()}
+else if(d.pk){var p=D.pins.filter(function(x){return x.id===d.pk})[0];if(p){p.name=document.getElementById("pn").value.trim();p.type=document.getElementById("pt").value;p.vk=document.getElementById("pv").value;p.note=document.getElementById("pm").value.trim();LASTT=p.type;save()}EDIT="";render();msg("Saved")}
+else if(d.pd){if(t.dataset.arm){D.pins=D.pins.filter(function(x){return x.id!==d.pd});save();render()}else{t.dataset.arm=1;t.textContent="Tap again to delete"}}
+else if(d.pu){var q=D.pins.filter(function(x){return x.id===d.pu})[0];if(q&&q.vk){D.vill[q.vk]={lat:q.lat,lng:q.lng,acc:q.acc};save();msg(vname(q.vk)+" location updated for routes")}}});
+document.addEventListener("input",function(e){if(e.target.id==="ps"){PS=e.target.value;var l=document.getElementById("pl");if(l)l.innerHTML=plist()}});
+document.body.insertAdjacentHTML("beforeend",'<button id="lsfab" data-pg="1" style="position:fixed;right:14px;bottom:80px;z-index:8;min-height:52px;border-radius:999px;background:var(--ac);color:var(--acx);padding:0 20px;box-shadow:0 10px 26px rgba(0,0,0,.28)">\uD83D\uDCCD Save my location</button>');
+var LSN=null;
+function lsNames(){var a=[];try{JSON.parse(localStorage.getItem("followups_v1")||"[]").forEach(function(l){if(l.name&&a.indexOf(l.name)<0)a.push(l.name)})}catch(e){}D.pins.forEach(function(p){if(p.name&&a.indexOf(p.name)<0)a.push(p.name)});centres().forEach(function(c){if(a.indexOf(c)<0)a.push(c)});return a}
+function lsSort(){var l=document.getElementById("pl");if(!l||!LSN)return;var cs=[].slice.call(l.querySelectorAll(":scope > .card")).map(function(c){var b=c.querySelector("[data-pe]"),p=b&&D.pins.filter(function(x){return x.id===b.dataset.pe})[0];return{c:c,d:p?hv(LSN,p)*1000:1e12}});cs.sort(function(a,b){return a.d-b.d});cs.forEach(function(o){if(o.d<1e12&&!o.c.querySelector(".lsd"))o.c.insertAdjacentHTML("afterbegin",'<div class="lsd hint"><b>'+(o.d<1000?Math.round(o.d)+" m":(o.d/1000).toFixed(1)+" km")+' from you</b></div>');l.appendChild(o.c)})}
+function lsAfter(){var fb=document.getElementById("lsfab");if(fb)fb.style.display=(tab==="pins"||tab==="set")?"none":"";
+var pn=document.getElementById("pn");if(pn&&!pn.getAttribute("list")){pn.setAttribute("list","lsdl");pn.insertAdjacentHTML("afterend",'<datalist id="lsdl">'+lsNames().map(function(n){return'<option value="'+esc(n)+'">'}).join("")+'</datalist>')}
+if(tab==="pins"){var ps=document.getElementById("ps");if(ps&&!document.getElementById("lsn"))ps.insertAdjacentHTML("afterend",'<div class="row" style="margin:0 0 12px"><button id="lsn" class="'+(LSN?"p":"")+'">'+(LSN?"Nearest first":"Find places near me")+'</button>'+(LSN?'<button id="lsa">Show all</button>':"")+'</div>');lsSort()}}
+var _rLS=render;render=function(){_rLS();lsAfter()};
+document.addEventListener("click",function(e){var t=e.target.closest("button");if(!t)return;
+if(t.id==="lsfab"&&tab!=="pins"){tab="pins";_rLS();lsAfter()}
+else if(t.id==="lsn"){fix(function(o){LSN={lat:o.lat,lng:o.lng};render()})}
+else if(t.id==="lsa"){LSN=null;render()}});
+document.addEventListener("input",function(e){if(e.target.id==="ps")lsSort()});
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
+render();
+</script>
+</body>
+</html>
